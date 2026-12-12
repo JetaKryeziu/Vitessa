@@ -306,12 +306,12 @@ features as implemented without testing them.
 
 -   **Current phase:** Phase 0 --- Project preparation (verify actual
     state).
--   **Unity project created:** Not confirmed in this document.
--   **Git repository:** Not confirmed in this document.
+-   **Unity project created:** Editor: 6000.6.10f, Universal 2D
+-   **Git repository:** (https://github.com/JetaKryeziu/Vitessa.git)
 -   **Features completed and tested:** Not recorded yet.
 -   **Current task:** Verify Unity installation, project location, and
     repository/team workflow.
--   **Known bugs/blockers:** To be recorded after project inspection.
+-   **Known bugs/blockers:** Not found
 -   **Next task:** Complete Phase 0 exit criteria.
 
 ## Definition of done for a task
