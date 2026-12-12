@@ -304,7 +304,7 @@ Building, UI, Art, Audio, Testing, Documentation, Bug, Stretch Goal.
 Update this section whenever work is completed. Do not mark planned
 features as implemented without testing them.
 
--   **Current phase:** Phase 1 — World and Player Movement (TB-010: Project Folders and Scenes)
+-   **Current phase:** Phase 1 — World and Player Movement / Combat Prep (TB-013 Player Health and Damage Feedback)
 -   **Unity project created:** Editor: 6000.6.10f, Universal 2D
 -   **Git repository:** (https://github.com/JetaKryeziu/Vitessa.git)
 -   **Features completed and tested:** 
@@ -312,10 +312,14 @@ features as implemented without testing them.
 
 - - Confirmed 3-person team (Jeta Kryeziu, Sara Besimi, Vesa Kastrati) and moved Trello cards TB-002 and TB-004 to Done
 
-- - Started TB-010 by creating MainMenu, Kingdom, and VerdantHollow entries under Assets/Scenes/
--   **Current task:** Finish TB-010 on a feature/... branch—ensure MainMenu.unity, Kingdom.unity, and VerdantHollow.unity exist as Unity scene files alongside your Assets/ subfolders, and commit .meta files cleanly.
+- - Created MainMenu.unity, Kingdom.unity, and VerdantHollow.unity scene files and verified they open cleanly
+
+- - Built greybox VerdantHollow.unity (TB-011) and verified PlayerController2D and CameraFollow2D (TB-012) in Play Mode
+
+-   **Current task:** Test and verify PlayerHealth and HealthHudUI (TB-013) in VerdantHollow.unity using TestDamageTrigger2D on your feature branch off main
+
 -   **Known bugs/blockers:** Teammates (Sara Besimi, Vesa Kastrati) currently unavailable to verify project clone/open on their PCs; open MVP choices (single MVP resource, 3-node Living Tree vs. branches/roots, first-boss deadline scope) not yet confirmed in writing
--   **Next task:** Confirm `MainMenu.unity`, `Kingdom.unity`, and `VerdantHollow.unity` are created under `Assets/Scenes/` with your `Assets/ folders`, commit them on a `feature/tb-010-folders-and-scenes` branch, and move into greyboxing VerdantHollow (TB-011) and player movement (TB-012).
+-   **Next task:** Test PlayerHealth and HealthHudUI with Hazard_SpikeTest in VerdantHollow.unity, commit TB-013 to your feature branch, and then implement basic player attack (TB-014).
 
 ## Definition of done for a task
 
