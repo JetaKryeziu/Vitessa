@@ -304,21 +304,32 @@ Building, UI, Art, Audio, Testing, Documentation, Bug, Stretch Goal.
 Update this section whenever work is completed. Do not mark planned
 features as implemented without testing them.
 
--   **Current phase:** Phase 1 — World and Player Movement / Combat Prep (TB-013 Player Health and Damage Feedback)
+-   **Current phase:** Phase 1 / Early Combat (TB-014 Basic Player Attack in VerdantHollow.unity)
 -   **Unity project created:** Editor: 6000.6.10f, Universal 2D
 -   **Git repository:** (https://github.com/JetaKryeziu/Vitessa.git)
 -   **Features completed and tested:** 
-- - Verified Unity Editor 6000.6.10f (Universal 2D) project at C:\UnityProjects\Vitessa\ and confirmed .gitignore rules with git check-ignore -v
+   - Verified Unity Editor 6000.6.10f (Universal 2D) project at C:\UnityProjects\Vitessa\ and confirmed .gitignore rules with git check-ignore -v
 
-- - Confirmed 3-person team (Jeta Kryeziu, Sara Besimi, Vesa Kastrati) and moved Trello cards TB-002 and TB-004 to Done
+   - Confirmed 3-person team (Jeta Kryeziu, Sara Besimi, Vesa Kastrati) and moved Trello cards TB-002 and TB-004 to Done
 
-- - Created MainMenu.unity, Kingdom.unity, and VerdantHollow.unity scene files and verified they open cleanly
+   - Created MainMenu.unity, Kingdom.unity, and VerdantHollow.unity scene files and verified they open cleanly
 
-- - Built greybox VerdantHollow.unity (TB-011) and verified PlayerController2D and CameraFollow2D (TB-012) in Play Mode
+   - Built greybox VerdantHollow.unity (TB-011) and verified PlayerController2D and CameraFollow2D (TB-012) in Play Mode
 
--   **Current task:** Test and verify PlayerHealth and HealthHudUI (TB-013) in VerdantHollow.unity using TestDamageTrigger2D on your feature branch off main
+   - Added and tested PlayerHealth (TB-013), health HUD text, and player attack in VerdantHollow.unity
+
+-   **Current task:** Wire and test IDamageable, PlayerAttack2D (TB-014), and EnemyHealth2D against TargetDummy_Test in VerdantHollow.unity on your feature branch off main.
+
+- **Relevant Files & Scenes:** `C:/UnityProjects/Vitessa/` (`Assets/Scenes/VerdantHollow.unity`,` Assets/Scripts/Combat/IDamageable.cs`, `Assets/Scripts/Player/PlayerAttack2D.cs`, `Assets/Scripts/Enemies/EnemyHealth2D.cs`, `Assets/Scripts/Player/PlayerHealth.cs`, `Assets/Scripts/Player/HealthHudUI.cs`, `Assets/Scripts/Player/PlayerController2D.cs`, `Assets/Scripts/Player/CameraFollow2D.cs`)
 
 -   **Known bugs/blockers:** Teammates (Sara Besimi, Vesa Kastrati) currently unavailable to verify project clone/open on their PCs; open MVP choices (single MVP resource, 3-node Living Tree vs. branches/roots, first-boss deadline scope) not yet confirmed in writing
+
+- **Decisions with Reasons:**
+
+    - Introduce IDamageable now so future enemies and destructibles share a single damage interface without tight coupling
+
+    - Keep the attack window short (0.12s) with an explicit cooldown (0.4s) and layer mask so combat feel stays predictable
+
 -   **Next task:** Test PlayerHealth and HealthHudUI with Hazard_SpikeTest in VerdantHollow.unity, commit TB-013 to your feature branch, and then implement basic player attack (TB-014).
 
 ## Definition of done for a task
