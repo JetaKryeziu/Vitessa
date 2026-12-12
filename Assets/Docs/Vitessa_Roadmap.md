@@ -304,15 +304,18 @@ Building, UI, Art, Audio, Testing, Documentation, Bug, Stretch Goal.
 Update this section whenever work is completed. Do not mark planned
 features as implemented without testing them.
 
--   **Current phase:** Phase 0 --- Project preparation (verify actual
-    state).
+-   **Current phase:** Phase 1 — World and Player Movement (TB-010: Project Folders and Scenes)
 -   **Unity project created:** Editor: 6000.6.10f, Universal 2D
 -   **Git repository:** (https://github.com/JetaKryeziu/Vitessa.git)
--   **Features completed and tested:** Not recorded yet.
--   **Current task:** Verify Unity installation, project location, and
-    repository/team workflow.
--   **Known bugs/blockers:** Not found
--   **Next task:** Complete Phase 0 exit criteria.
+-   **Features completed and tested:** 
+- - Verified Unity Editor 6000.6.10f (Universal 2D) project at C:\UnityProjects\Vitessa\ and confirmed .gitignore rules with git check-ignore -v
+
+- - Confirmed 3-person team (Jeta Kryeziu, Sara Besimi, Vesa Kastrati) and moved Trello cards TB-002 and TB-004 to Done
+
+- - Started TB-010 by creating MainMenu, Kingdom, and VerdantHollow entries under Assets/Scenes/
+-   **Current task:** Finish TB-010 on a feature/... branch—ensure MainMenu.unity, Kingdom.unity, and VerdantHollow.unity exist as Unity scene files alongside your Assets/ subfolders, and commit .meta files cleanly.
+-   **Known bugs/blockers:** Teammates (Sara Besimi, Vesa Kastrati) currently unavailable to verify project clone/open on their PCs; open MVP choices (single MVP resource, 3-node Living Tree vs. branches/roots, first-boss deadline scope) not yet confirmed in writing
+-   **Next task:** Confirm `MainMenu.unity`, `Kingdom.unity`, and `VerdantHollow.unity` are created under `Assets/Scenes/` with your `Assets/ folders`, commit them on a `feature/tb-010-folders-and-scenes` branch, and move into greyboxing VerdantHollow (TB-011) and player movement (TB-012).
 
 ## Definition of done for a task
 
