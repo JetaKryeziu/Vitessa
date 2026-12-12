@@ -304,7 +304,7 @@ Building, UI, Art, Audio, Testing, Documentation, Bug, Stretch Goal.
 Update this section whenever work is completed. Do not mark planned
 features as implemented without testing them.
 
--   **Current phase:** Phase 1 / Early Combat (TB-014 Basic Player Attack in VerdantHollow.unity)
+-   **Current phase:** Phase 1 / Core Combat Loop (TB-020 Enemy State Machine & TB-021 Slime Enemy in VerdantHollow.unity)
 -   **Unity project created:** Editor: 6000.6.10f, Universal 2D
 -   **Git repository:** (https://github.com/JetaKryeziu/Vitessa.git)
 -   **Features completed and tested:** 
@@ -318,19 +318,31 @@ features as implemented without testing them.
 
    - Added and tested PlayerHealth (TB-013), health HUD text, and player attack in VerdantHollow.unity
 
--   **Current task:** Wire and test IDamageable, PlayerAttack2D (TB-014), and EnemyHealth2D against TargetDummy_Test in VerdantHollow.unity on your feature branch off main.
+-   **Current task:** Build and test EnemyStateMachine2D (TB-020) and SlimeEnemy2D (TB-021) in VerdantHollow.unity on a feature branch off main.
 
-- **Relevant Files & Scenes:** `C:/UnityProjects/Vitessa/` (`Assets/Scenes/VerdantHollow.unity`,` Assets/Scripts/Combat/IDamageable.cs`, `Assets/Scripts/Player/PlayerAttack2D.cs`, `Assets/Scripts/Enemies/EnemyHealth2D.cs`, `Assets/Scripts/Player/PlayerHealth.cs`, `Assets/Scripts/Player/HealthHudUI.cs`, `Assets/Scripts/Player/PlayerController2D.cs`, `Assets/Scripts/Player/CameraFollow2D.cs`)
+- **Relevant Files & Scenes:** `C:/UnityProjects/Vitessa/` (
+    `Assets/Scenes/VerdantHollow.unity`,
+    `Assets/Scripts/Enemies/EnemyStateMachine2D.cs`, 
+    `Assets/Scripts/Enemies/SlimeEnemy2D.cs`,
+    ` Assets/Scripts/Combat/IDamageable.cs`, 
+    `Assets/Scripts/Player/PlayerAttack2D.cs`, 
+    `Assets/Scripts/Enemies/EnemyHealth2D.cs`, 
+    `Assets/Scripts/Player/PlayerHealth.cs`, 
+    `Assets/Scripts/Player/HealthHudUI.cs`, 
+    `Assets/Scripts/Player/PlayerController2D.cs`, 
+    `Assets/Scripts/Player/CameraFollow2D.cs`)
 
 -   **Known bugs/blockers:** Teammates (Sara Besimi, Vesa Kastrati) currently unavailable to verify project clone/open on their PCs; open MVP choices (single MVP resource, 3-node Living Tree vs. branches/roots, first-boss deadline scope) not yet confirmed in writing
 
 - **Decisions with Reasons:**
 
-    - Introduce IDamageable now so future enemies and destructibles share a single damage interface without tight coupling
+    - Keep the enemy AI state machine focused on Patrol, Chase, and Hurt first so core melee/contact combat is solid before adding complex behaviors
 
-    - Keep the attack window short (0.12s) with an explicit cooldown (0.4s) and layer mask so combat feel stays predictable
+    Group test/enemy objects under an empty (1, 1, 1) world container rather than under Player so world positions, colliders, and patrol math stay predictable
 
--   **Next task:** Test PlayerHealth and HealthHudUI with Hazard_SpikeTest in VerdantHollow.unity, commit TB-013 to your feature branch, and then implement basic player attack (TB-014).
+    - Connect SlimeEnemy2D to IDamageable and PlayerHealth so damage and invulnerability work consistently across systems
+
+-   **Next task:** Test Enemy_Slime patrol, chase, hurt flash/defeat, and player contact damage in VerdantHollow.unity, commit TB-020/TB-021 to your feature branch, and then add a single collectible resource pickup (TB-030) or basic UI (TB-015).
 
 ## Definition of done for a task
 
