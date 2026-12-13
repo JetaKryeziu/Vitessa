@@ -14,6 +14,12 @@ public class PlayerResourceWallet : MonoBehaviour
     private void Awake()
     {
         CurrentAmount = Mathf.Max(0, startingAmount);
+
+        if (ShardWalletState.Instance != null && ShardWalletState.Instance.Shards > CurrentAmount)
+        {
+            CurrentAmount = ShardWalletState.Instance.Shards;
+        }
+
         OnResourceChanged?.Invoke(CurrentAmount);
     }
 
@@ -26,6 +32,12 @@ public class PlayerResourceWallet : MonoBehaviour
 
         CurrentAmount += amount;
         OnResourceChanged?.Invoke(CurrentAmount);
+
+        if (ShardWalletState.Instance != null)
+        {
+            ShardWalletState.Instance.AddShards(amount);
+        }
+
         Debug.Log($"Collected +{amount} {resourceName}. Total: {CurrentAmount}");
     }
 
