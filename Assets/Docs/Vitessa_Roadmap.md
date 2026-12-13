@@ -304,7 +304,7 @@ Building, UI, Art, Audio, Testing, Documentation, Bug, Stretch Goal.
 Update this section whenever work is completed. Do not mark planned
 features as implemented without testing them.
 
--   **Current phase:** Phase 1 / Core Combat Loop (TB-020 Enemy State Machine & TB-021 Slime Enemy in VerdantHollow.unity)
+-   **Current phase:** Phase 1 / Core Gameplay Loop (`TB-030` Collectible Resource Pickup & Counter in `VerdantHollow.unity`)
 -   **Unity project created:** Editor: 6000.6.10f, Universal 2D
 -   **Git repository:** (https://github.com/JetaKryeziu/Vitessa.git)
 -   **Features completed and tested:** 
@@ -318,31 +318,29 @@ features as implemented without testing them.
 
    - Added and tested PlayerHealth (TB-013), health HUD text, and player attack in VerdantHollow.unity
 
--   **Current task:** Build and test EnemyStateMachine2D (TB-020) and SlimeEnemy2D (TB-021) in VerdantHollow.unity on a feature branch off main.
+   - Built and tested EnemyStateMachine2D (`TB-020` ) and SlimeEnemy2D (`TB-021` ) under Zone_EnemyArea in VerdantHollow.unity
+
+-   **Current task:** Create and test PlayerResourceWallet, ResourcePickup2D, and ResourceHudUI (`TB-030`) in VerdantHollow.unity on a feature branch off main.
 
 - **Relevant Files & Scenes:** `C:/UnityProjects/Vitessa/` (
     `Assets/Scenes/VerdantHollow.unity`,
-    `Assets/Scripts/Enemies/EnemyStateMachine2D.cs`, 
-    `Assets/Scripts/Enemies/SlimeEnemy2D.cs`,
-    ` Assets/Scripts/Combat/IDamageable.cs`, 
+    `Assets/Scripts/Resources/PlayerResourceWallet.cs`, 
+    `Assets/Scripts/Resources/ResourcePickup2D.cs`, 
+    `Assets/Scripts/Resources/ResourceHudUI.cs`,
     `Assets/Scripts/Player/PlayerAttack2D.cs`, 
-    `Assets/Scripts/Enemies/EnemyHealth2D.cs`, 
     `Assets/Scripts/Player/PlayerHealth.cs`, 
     `Assets/Scripts/Player/HealthHudUI.cs`, 
-    `Assets/Scripts/Player/PlayerController2D.cs`, 
-    `Assets/Scripts/Player/CameraFollow2D.cs`)
+    `Assets/Scripts/Enemies/SlimeEnemy2D.cs`)
 
 -   **Known bugs/blockers:** Teammates (Sara Besimi, Vesa Kastrati) currently unavailable to verify project clone/open on their PCs; open MVP choices (single MVP resource, 3-node Living Tree vs. branches/roots, first-boss deadline scope) not yet confirmed in writing
 
 - **Decisions with Reasons:**
 
-    - Keep the enemy AI state machine focused on Patrol, Chase, and Hurt first so core melee/contact combat is solid before adding complex behaviors
+    - Start TB-030 with a single collectible resource and HUD counter so the resource loop can be tested quickly before adding kingdom or upgrade mechanics
 
-    Group test/enemy objects under an empty (1, 1, 1) world container rather than under Player so world positions, colliders, and patrol math stay predictable
+    - Keep changes isolated on a feature/... branch off main until verified in Play Mode
 
-    - Connect SlimeEnemy2D to IDamageable and PlayerHealth so damage and invulnerability work consistently across systems
-
--   **Next task:** Test Enemy_Slime patrol, chase, hurt flash/defeat, and player contact damage in VerdantHollow.unity, commit TB-020/TB-021 to your feature branch, and then add a single collectible resource pickup (TB-030) or basic UI (TB-015).
+-   **Next task:** Set up PlayerResourceWallet, ResourcePickup_Crystal (ResourcePickup2D), and ResourceText (ResourceHudUI) in VerdantHollow.unity, test in Play Mode, commit TB-030, and then connect collected resources or build basic UI (TB-015).
 
 ## Definition of done for a task
 
