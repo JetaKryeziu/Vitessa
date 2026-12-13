@@ -1,83 +1,198 @@
 using System;
-using System.Collections;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
-[RequireComponent(typeof(SpriteRenderer))]
 public class PlayerHealth : MonoBehaviour
 {
     [Header("Health")]
-    [SerializeField] private int maxHealth = 100;
+    [SerializeField] private int baseMaxHealth = 100;
+    [SerializeField] private float invulnerabilityDuration = 0.75f;
 
-    [Header("Invulnerability & Visual Feedback")]
-    [SerializeField] private float invulnerabilityDuration = 1.0f;
-    [SerializeField] private float blinkInterval = 0.1f;
+    [Header("Respawn on Zero Health")]
+    [SerializeField] private bool respawnOnDeath = true;
+    [SerializeField] private bool reloadSceneOnRespawn = false;
+    [SerializeField] private Transform respawnPoint;
+    [SerializeField] private bool moveToRespawnPointOnStart = false;
 
-    [Header("Death / Respawn")]
-    [SerializeField] private bool respawnAtStartOnDeath = true;
-    [SerializeField] private Vector3 respawnPosition;
-    [SerializeField] private bool hasCustomRespawnPosition;
+    [Header("Debug")]
+    [SerializeField] private bool logHealthTrace = false;
 
+    public int MaxHealth { get; private set; }
     public int CurrentHealth { get; private set; }
-    public int MaxHealth => maxHealth;
-    public bool IsInvulnerable { get; private set; }
     public bool IsDead => CurrentHealth <= 0;
 
     public event Action<int, int> OnHealthChanged;
-    public event Action OnPlayerDied;
+    public event Action OnDied;
 
-    private SpriteRenderer _spriteRenderer;
-    private Coroutine _invulnerabilityRoutine;
+    private float _invulnerableUntil;
+    private int _appliedBonusHealth;
+    private Vector3 _initialSpawnPosition;
+    private bool _isRespawning;
+    private bool _loadedSavedHealth;
+    private bool _isSubscribed;
+    private Rigidbody2D _rb;
+    private Collider2D[] _colliders;
 
     private void Awake()
     {
-        _spriteRenderer = GetComponent<SpriteRenderer>();
+        baseMaxHealth = Mathf.Max(1, baseMaxHealth);
+        _initialSpawnPosition = transform.position;
+        _rb = GetComponent<Rigidbody2D>();
+        _colliders = GetComponentsInChildren<Collider2D>(true);
 
-        if (!hasCustomRespawnPosition)
+        if (moveToRespawnPointOnStart && respawnPoint != null)
         {
-            respawnPosition = transform.position;
+            TeleportTo(respawnPoint.position);
         }
 
-        ResetHealth();
+        SyncFromSavedOrDefault(allowFullHealOnSpawn: true, caller: "Awake");
     }
 
-    public void ResetHealth()
+    private void OnEnable()
     {
-        if (_invulnerabilityRoutine != null)
+        SubscribeToUpgradeState();
+        _isRespawning = false;
+        _invulnerableUntil = 0f;
+        SetCollidersEnabled(true);
+    }
+
+    private void Start()
+    {
+        SubscribeToUpgradeState();
+
+        if (moveToRespawnPointOnStart && respawnPoint != null)
         {
-            StopCoroutine(_invulnerabilityRoutine);
-            _invulnerabilityRoutine = null;
+            TeleportTo(respawnPoint.position);
         }
 
-        IsInvulnerable = false;
-        SetSpriteVisible(true);
+        SyncFromSavedOrDefault(allowFullHealOnSpawn: false, caller: "Start");
+    }
 
-        CurrentHealth = Mathf.Max(1, maxHealth);
-        OnHealthChanged?.Invoke(CurrentHealth, maxHealth);
+    private void OnDisable()
+    {
+        SaveCurrentHealthToState("OnDisable");
+        UnsubscribeFromUpgradeState();
+    }
+
+    private void SubscribeToUpgradeState()
+    {
+        if (_isSubscribed)
+        {
+            return;
+        }
+
+        PlayerUpgradeState state = PlayerUpgradeState.GetOrCreate();
+        state.OnUpgradesChanged -= HandleUpgradesChanged;
+        state.OnUpgradesChanged += HandleUpgradesChanged;
+        _isSubscribed = true;
+    }
+
+    private void UnsubscribeFromUpgradeState()
+    {
+        if (!_isSubscribed)
+        {
+            return;
+        }
+
+        if (PlayerUpgradeState.Instance != null)
+        {
+            PlayerUpgradeState.Instance.OnUpgradesChanged -= HandleUpgradesChanged;
+        }
+
+        _isSubscribed = false;
+    }
+
+    private void HandleUpgradesChanged()
+    {
+        PlayerUpgradeState upgradeState = PlayerUpgradeState.GetOrCreate();
+        int targetBonus = upgradeState.BonusMaxHealth;
+        int delta = targetBonus - _appliedBonusHealth;
+
+        _appliedBonusHealth = targetBonus;
+        MaxHealth = Mathf.Max(1, baseMaxHealth + _appliedBonusHealth);
+
+        if (delta != 0)
+        {
+            CurrentHealth = Mathf.Clamp(CurrentHealth + delta, 0, MaxHealth);
+        }
+        else
+        {
+            CurrentHealth = Mathf.Clamp(CurrentHealth, 0, MaxHealth);
+        }
+
+        SaveCurrentHealthToState("HandleUpgradesChanged");
+        OnHealthChanged?.Invoke(CurrentHealth, MaxHealth);
+
+        if (logHealthTrace)
+        {
+            Debug.Log($"[HP-TRACE] HandleUpgradesChanged | delta={delta} | HP={CurrentHealth}/{MaxHealth}");
+        }
+    }
+
+    public void RecalculateHealth(bool healToFull)
+    {
+        SyncFromSavedOrDefault(healToFull, "RecalculateHealth");
+    }
+
+    private void SyncFromSavedOrDefault(bool allowFullHealOnSpawn, string caller)
+    {
+        baseMaxHealth = Mathf.Max(1, baseMaxHealth);
+        PlayerUpgradeState upgradeState = PlayerUpgradeState.GetOrCreate();
+        int targetBonus = upgradeState.BonusMaxHealth;
+
+        _appliedBonusHealth = targetBonus;
+        MaxHealth = Mathf.Max(1, baseMaxHealth + _appliedBonusHealth);
+
+        bool hasSaved = upgradeState.HasSavedCurrentHealth;
+        int savedHp = hasSaved ? upgradeState.SavedCurrentHealth : -1;
+
+        if (!_loadedSavedHealth && hasSaved)
+        {
+            CurrentHealth = Mathf.Clamp(savedHp, 0, MaxHealth);
+            _loadedSavedHealth = true;
+        }
+        else if (!_loadedSavedHealth && CurrentHealth <= 0 && allowFullHealOnSpawn)
+        {
+            CurrentHealth = MaxHealth;
+        }
+        else
+        {
+            CurrentHealth = Mathf.Clamp(CurrentHealth, 0, MaxHealth);
+        }
+
+        SaveCurrentHealthToState($"Sync:{caller}");
+        OnHealthChanged?.Invoke(CurrentHealth, MaxHealth);
+
+        if (logHealthTrace)
+        {
+            Debug.Log(
+                $"[HP-TRACE] {caller} | scene={SceneManager.GetActiveScene().name} | " +
+                $"loadedSaved={_loadedSavedHealth} | hasSaved={hasSaved} (savedHp={savedHp}) | " +
+                $"targetBonus={targetBonus} | HP={CurrentHealth}/{MaxHealth}"
+            );
+        }
     }
 
     public void TakeDamage(int amount)
     {
-        if (amount <= 0 || IsDead || IsInvulnerable)
+        if (amount <= 0 || IsDead || _isRespawning || Time.time < _invulnerableUntil)
         {
             return;
         }
 
+        _invulnerableUntil = Time.time + invulnerabilityDuration;
         CurrentHealth = Mathf.Max(0, CurrentHealth - amount);
-        OnHealthChanged?.Invoke(CurrentHealth, maxHealth);
+        SaveCurrentHealthToState("TakeDamage");
+        OnHealthChanged?.Invoke(CurrentHealth, MaxHealth);
 
         if (CurrentHealth <= 0)
         {
-            HandleDeath();
-            return;
-        }
+            OnDied?.Invoke();
 
-        if (invulnerabilityDuration > 0f)
-        {
-            if (_invulnerabilityRoutine != null)
+            if (respawnOnDeath)
             {
-                StopCoroutine(_invulnerabilityRoutine);
+                Respawn();
             }
-            _invulnerabilityRoutine = StartCoroutine(InvulnerabilityFlashRoutine());
         }
     }
 
@@ -88,54 +203,71 @@ public class PlayerHealth : MonoBehaviour
             return;
         }
 
-        CurrentHealth = Mathf.Min(maxHealth, CurrentHealth + amount);
-        OnHealthChanged?.Invoke(CurrentHealth, maxHealth);
+        CurrentHealth = Mathf.Min(MaxHealth, CurrentHealth + amount);
+        SaveCurrentHealthToState("Heal");
+        OnHealthChanged?.Invoke(CurrentHealth, MaxHealth);
     }
 
-    private void HandleDeath()
+    public void Respawn()
     {
-        OnPlayerDied?.Invoke();
-
-        if (respawnAtStartOnDeath)
+        if (_isRespawning)
         {
-            transform.position = respawnPosition;
+            return;
+        }
 
-            Rigidbody2D rb = GetComponent<Rigidbody2D>();
-            if (rb != null)
+        _isRespawning = true;
+
+        if (reloadSceneOnRespawn)
+        {
+            PlayerUpgradeState.GetOrCreate().ClearSavedHealth();
+            Scene currentScene = SceneManager.GetActiveScene();
+            SceneManager.LoadScene(currentScene.buildIndex);
+            return;
+        }
+
+        Vector3 targetPos = respawnPoint != null ? respawnPoint.position : _initialSpawnPosition;
+        TeleportTo(targetPos);
+        _invulnerableUntil = 0f;
+        SetCollidersEnabled(true);
+        CurrentHealth = MaxHealth;
+        SaveCurrentHealthToState("Respawn");
+        OnHealthChanged?.Invoke(CurrentHealth, MaxHealth);
+        _isRespawning = false;
+    }
+
+    private void SaveCurrentHealthToState(string reason)
+    {
+        PlayerUpgradeState.GetOrCreate().SaveCurrentHealth(CurrentHealth);
+        if (logHealthTrace)
+        {
+            Debug.Log($"[HP-TRACE] Saved HP={CurrentHealth} ({reason})");
+        }
+    }
+
+    private void TeleportTo(Vector3 targetPos)
+    {
+        transform.position = targetPos;
+        if (_rb != null)
+        {
+            _rb.position = targetPos;
+            _rb.linearVelocity = Vector2.zero;
+            _rb.angularVelocity = 0f;
+        }
+    }
+
+    private void SetCollidersEnabled(bool enabled)
+    {
+        if (_colliders == null)
+        {
+            return;
+        }
+
+        for (int i = 0; i < _colliders.Length; i++)
+        {
+            if (_colliders[i] != null)
             {
-                rb.linearVelocity = Vector2.zero;
+                _colliders[i].enabled = enabled;
             }
-
-            ResetHealth();
-        }
-    }
-
-    private IEnumerator InvulnerabilityFlashRoutine()
-    {
-        IsInvulnerable = true;
-        float elapsed = 0f;
-        bool visible = true;
-
-        while (elapsed < invulnerabilityDuration)
-        {
-            visible = !visible;
-            SetSpriteVisible(visible);
-
-            float waitTime = Mathf.Max(0.02f, blinkInterval);
-            yield return new WaitForSeconds(waitTime);
-            elapsed += waitTime;
-        }
-
-        SetSpriteVisible(true);
-        IsInvulnerable = false;
-        _invulnerabilityRoutine = null;
-    }
-
-    private void SetSpriteVisible(bool isVisible)
-    {
-        if (_spriteRenderer != null)
-        {
-            _spriteRenderer.enabled = isVisible;
         }
     }
 }

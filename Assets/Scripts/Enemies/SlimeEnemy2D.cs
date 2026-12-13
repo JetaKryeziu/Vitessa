@@ -1,71 +1,127 @@
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
-[RequireComponent(typeof(EnemyStateMachine2D))]
-public class SlimeEnemy2D : MonoBehaviour, IDamageable
+public class SlimeEnemy2D : MonoBehaviour
 {
-    [Header("Slime Stats")]
-    [SerializeField] private int maxHealth = 75;
-    [SerializeField] private int contactDamage = 20;
-    [SerializeField] private float contactCooldown = 0.75f;
+    [Header("Enemy Health & Persistence")]
+    [SerializeField] private int maxHealth = 30;
+    [SerializeField] private string enemyId = "";
+
+    [Header("Contact Damage")]
+    [SerializeField] private int contactDamage = 15;
+    [SerializeField] private float damageCooldown = 0.6f;
+
+    [Header("Crystal Drop on Death")]
+    [SerializeField] private GameObject crystalDropPrefab;
+    [SerializeField] private int crystalDropAmount = 1;
+    [SerializeField] private Vector2 dropOffset = new Vector2(0f, 0.35f);
 
     private int _currentHealth;
-    private float _nextContactDamageTime;
-    private EnemyStateMachine2D _stateMachine;
+    private float _nextDamageTime;
+    private bool _isDead;
 
     private void Awake()
     {
-        _stateMachine = GetComponent<EnemyStateMachine2D>();
         _currentHealth = Mathf.Max(1, maxHealth);
+
+        if (string.IsNullOrWhiteSpace(enemyId))
+        {
+            string sceneName = SceneManager.GetActiveScene().name;
+            Vector3 p = transform.position;
+            enemyId = $"{sceneName}_{gameObject.name}_{p.x:F2}_{p.y:F2}";
+        }
+    }
+
+    private void Start()
+    {
+        if (WorldProgressState.GetOrCreate().IsEnemyDefeated(enemyId))
+        {
+            Destroy(gameObject);
+        }
     }
 
     public void TakeDamage(int amount)
     {
-        if (amount <= 0 || _currentHealth <= 0)
+        if (_isDead || amount <= 0)
         {
             return;
         }
 
         _currentHealth = Mathf.Max(0, _currentHealth - amount);
-        Debug.Log($"{gameObject.name} took {amount} damage. Remaining HP: {_currentHealth}/{maxHealth}");
-
         if (_currentHealth <= 0)
         {
-            gameObject.SetActive(false);
-            return;
-        }
-
-        if (_stateMachine != null)
-        {
-            _stateMachine.TriggerHurt();
+            Die();
         }
     }
 
-    private void OnCollisionStay2D(Collision2D collision)
+    private void Die()
     {
-        TryDamagePlayer(collision.collider);
+        if (_isDead)
+        {
+            return;
+        }
+
+        _isDead = true;
+        WorldProgressState.GetOrCreate().MarkEnemyDefeated(enemyId);
+        SpawnCrystalDrop();
+        Destroy(gameObject);
+    }
+
+    private void SpawnCrystalDrop()
+    {
+        if (crystalDropPrefab == null)
+        {
+            Debug.LogWarning($"SlimeEnemy2D on '{gameObject.name}' has no Crystal Drop Prefab assigned.");
+            return;
+        }
+
+        Vector3 spawnPos = transform.position + (Vector3)dropOffset;
+        GameObject drop = Instantiate(crystalDropPrefab, spawnPos, Quaternion.identity);
+        drop.SetActive(true);
+
+        ResourcePickup2D pickup = drop.GetComponent<ResourcePickup2D>();
+        if (pickup != null)
+        {
+            pickup.ConfigureAsDroppedLoot(crystalDropAmount);
+        }
+    }
+
+    private void OnTriggerEnter2D(Collider2D other)
+    {
+        TryDamagePlayer(other.gameObject);
+    }
+
+    private void OnTriggerStay2D(Collider2D other)
+    {
+        TryDamagePlayer(other.gameObject);
     }
 
     private void OnCollisionEnter2D(Collision2D collision)
     {
-        TryDamagePlayer(collision.collider);
+        TryDamagePlayer(collision.gameObject);
     }
 
-    private void TryDamagePlayer(Collider2D other)
+    private void OnCollisionStay2D(Collision2D collision)
     {
-        if (other == null || Time.time < _nextContactDamageTime)
+        TryDamagePlayer(collision.gameObject);
+    }
+
+    private void TryDamagePlayer(GameObject target)
+    {
+        if (_isDead || Time.time < _nextDamageTime || target == null)
         {
             return;
         }
 
-        PlayerHealth playerHealth = other.GetComponent<PlayerHealth>();
+        PlayerHealth playerHealth = target.GetComponent<PlayerHealth>();
         if (playerHealth == null)
         {
-            playerHealth = other.GetComponentInParent<PlayerHealth>();
+            playerHealth = target.GetComponentInParent<PlayerHealth>();
         }
 
-        if (playerHealth != null)
+        if (playerHealth != null && !playerHealth.IsDead)
         {
-            _nextContactDamageTime = Time.time + contactCooldown;
+            _nextDamageTime = Time.time + damageCooldown;
             playerHealth.TakeDamage(contactDamage);
         }
     }

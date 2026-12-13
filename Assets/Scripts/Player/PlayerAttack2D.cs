@@ -12,7 +12,7 @@ public class PlayerAttack2D : MonoBehaviour
     [Header("Hitbox")]
     [SerializeField] private Transform attackOrigin;
     [SerializeField] private Vector2 attackBoxSize = new Vector2(1.1f, 0.8f);
-    [SerializeField] private LayerMask targetLayer;
+    [SerializeField] private LayerMask targetLayer = ~0;
 
     [Header("Optional Visual Feedback")]
     [SerializeField] private GameObject attackVisual;
@@ -106,6 +106,16 @@ public class PlayerAttack2D : MonoBehaviour
         }
     }
 
+    public void TryAttack()
+    {
+        if (_cooldownTimer > 0f || _isAttacking)
+        {
+            return;
+        }
+
+        _attackRoutine = StartCoroutine(PerformAttackRoutine());
+    }
+
     private IEnumerator PerformAttackRoutine()
     {
         _isAttacking = true;
@@ -137,17 +147,33 @@ public class PlayerAttack2D : MonoBehaviour
 
         for (int i = 0; i < hits.Length; i++)
         {
-            if (hits[i] == null) continue;
+            Collider2D hit = hits[i];
+            if (hit == null || hit.transform == transform || hit.transform.IsChildOf(transform))
+            {
+                continue;
+            }
 
-            IDamageable damageable = hits[i].GetComponent<IDamageable>();
+            IDamageable damageable = hit.GetComponent<IDamageable>();
             if (damageable == null)
             {
-                damageable = hits[i].GetComponentInParent<IDamageable>();
+                damageable = hit.GetComponentInParent<IDamageable>();
             }
 
             if (damageable != null)
             {
                 damageable.TakeDamage(attackDamage);
+                continue;
+            }
+
+            SlimeEnemy2D slime = hit.GetComponent<SlimeEnemy2D>();
+            if (slime == null)
+            {
+                slime = hit.GetComponentInParent<SlimeEnemy2D>();
+            }
+
+            if (slime != null)
+            {
+                slime.TakeDamage(attackDamage);
             }
         }
     }

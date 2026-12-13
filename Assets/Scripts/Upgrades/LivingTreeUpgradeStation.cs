@@ -4,29 +4,38 @@ using UnityEngine.InputSystem;
 
 public class LivingTreeUpgradeStation : MonoBehaviour
 {
-    [Header("Upgrade Cost & Effect")]
+    [Header("Upgrade Cost")]
     [SerializeField] private int shardCost = 3;
-    [SerializeField] private int healthBonusPerRank = 25;
-    [SerializeField] private int maxRank = 3;
 
     [Header("Optional UI Readouts")]
     [SerializeField] private TMP_Text shardsText;
     [SerializeField] private TMP_Text treeRankText;
 
-    public int CurrentRank { get; private set; }
-    public int BonusMaxHealth => CurrentRank * healthBonusPerRank;
+    private void Awake()
+    {
+        PlayerUpgradeState.GetOrCreate();
+    }
 
     private void OnEnable()
     {
+        PlayerUpgradeState upgradeState = PlayerUpgradeState.GetOrCreate();
+        upgradeState.OnUpgradesChanged += HandleUpgradesChanged;
+
         if (ShardWalletState.Instance != null)
         {
             ShardWalletState.Instance.OnShardsChanged += RefreshUI;
         }
+
         RefreshUI(ShardWalletState.Instance != null ? ShardWalletState.Instance.Shards : 0);
     }
 
     private void OnDisable()
     {
+        if (PlayerUpgradeState.Instance != null)
+        {
+            PlayerUpgradeState.Instance.OnUpgradesChanged -= HandleUpgradesChanged;
+        }
+
         if (ShardWalletState.Instance != null)
         {
             ShardWalletState.Instance.OnShardsChanged -= RefreshUI;
@@ -43,7 +52,8 @@ public class LivingTreeUpgradeStation : MonoBehaviour
 
     public void TryPurchaseUpgrade()
     {
-        if (CurrentRank >= maxRank)
+        PlayerUpgradeState upgradeState = PlayerUpgradeState.GetOrCreate();
+        if (!upgradeState.CanUpgradeHealth())
         {
             RefreshUI(ShardWalletState.Instance != null ? ShardWalletState.Instance.Shards : 0);
             return;
@@ -51,14 +61,21 @@ public class LivingTreeUpgradeStation : MonoBehaviour
 
         if (ShardWalletState.Instance != null && ShardWalletState.Instance.TrySpendShards(shardCost))
         {
-            CurrentRank++;
-            Debug.Log($"Living Tree upgraded to Rank {CurrentRank}/{maxRank}. Bonus Max HP: +{BonusMaxHealth}");
+            upgradeState.TryUpgradeHealth();
+            Debug.Log($"Living Tree upgraded to Rank {upgradeState.HealthUpgradeRank}/{upgradeState.MaxHealthRank}. Bonus Max HP: +{upgradeState.BonusMaxHealth}");
             RefreshUI(ShardWalletState.Instance.Shards);
         }
     }
 
+    private void HandleUpgradesChanged()
+    {
+        RefreshUI(ShardWalletState.Instance != null ? ShardWalletState.Instance.Shards : 0);
+    }
+
     private void RefreshUI(int currentShards)
     {
+        PlayerUpgradeState upgradeState = PlayerUpgradeState.GetOrCreate();
+
         if (shardsText != null)
         {
             shardsText.text = $"Shards: {currentShards}";
@@ -66,9 +83,9 @@ public class LivingTreeUpgradeStation : MonoBehaviour
 
         if (treeRankText != null)
         {
-            treeRankText.text = CurrentRank >= maxRank
-                ? $"Living Tree: Rank {CurrentRank}/{maxRank} (MAX)"
-                : $"Living Tree: Rank {CurrentRank}/{maxRank} (Cost: {shardCost})";
+            treeRankText.text = !upgradeState.CanUpgradeHealth()
+                ? $"Living Tree: Rank {upgradeState.HealthUpgradeRank}/{upgradeState.MaxHealthRank} (MAX)"
+                : $"Living Tree: Rank {upgradeState.HealthUpgradeRank}/{upgradeState.MaxHealthRank} (Cost: {shardCost})";
         }
     }
 }
